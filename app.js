@@ -44,7 +44,20 @@
     ? `<img class="mimg ${cls}" src="${m.img}" style="object-position:${m.pos}% 50%" alt="${m.name}">`
     : `<div class="mart ${cls}" style="background:${m.art.grad}"><span>${m.art.emoji}</span></div>`;
 
-  const topbar = (title, right = '') => `<div class="stripe"></div><header class="topbar"><h1 class="display">${title}</h1>${right}</header>`;
+  const SKY = (() => {
+    let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let o = '', x = 0; const W = 430, H = 130, cols = ['#3b2a7a', '#5a2f8e', '#2a3a9a', '#7a2f8e', '#1f4fb0'];
+    while (x < W) {
+      const w = 14 + Math.floor(r() * 5) * 4, h = 30 + Math.floor(r() * 85);
+      o += `<rect x="${x}" y="${H - h}" width="${w}" height="${h}" fill="${cols[Math.floor(r() * cols.length)]}"/>`;
+      for (let wy = H - h + 6; wy < H - 4; wy += 8) for (let wx = x + 3; wx < x + w - 3; wx += 6) if (r() > .55) o += `<rect x="${wx}" y="${wy}" width="3" height="4" fill="${r() > .5 ? '#ffc928' : '#ff5fa8'}"/>`;
+      x += w + 2;
+    }
+    for (let i = 0; i < 24; i++) o += `<rect x="${Math.floor(r() * W)}" y="${Math.floor(r() * 50)}" width="2" height="2" fill="#fff" opacity=".7"/>`;
+    return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">${o}</svg>`);
+  })();
+  const sky = () => `<div class="sky" style="background-image:url('${SKY}')"></div>`;
+  const topbar = (title, right = '', left = '') => `${sky()}<header class="topbar">${left}<h1 class="display">${title}</h1>${right}</header>`;
   const ptsChip = () => `<a class="chip" href="#/rewards">${tk(18)}<b>${S.points}</b></a>`;
 
   function toast(msg) {
@@ -91,14 +104,14 @@
       return `<div class="quest ${claimed ? 'claimed' : ''}"><div class="q-main"><b>${q.title}</b><div class="bar"><i style="width:${pct}%"></i></div><small>${Math.min(v, q.target)} / ${q.target}</small></div>
         ${claimed ? '<span class="done">✓</span>' : done ? `<button class="btn sm" data-act="claim" data-v="${q.id}">+${q.reward} ${tk(14)}</button>` : `<span class="rw">+${q.reward} ${tk(14)}</span>`}</div>`;
     }).join('');
-    return `<main class="view">${topbar('MY PASS', ptsChip())}
+    return `<main class="view">${topbar('MY PASS <span class="spark">✦</span>', `<span class="dumb">${svg('machines', 30)}</span><a class="gear" href="#/profile">${svg('gear', 22)}</a>`)}
       <section class="card profile">
         <div class="avatar display">MR</div>
         <div class="p-info"><h2>${USER.name}</h2><div class="muted">Age ${USER.age} &nbsp;|&nbsp; ${USER.weight} kg</div><div class="goal">Goal <b>${USER.goal}</b></div></div>
       </section>
       <section class="card pass">
         <div class="pass-h display"><span>👑 GYM MEMBERSHIP</span><span class="tier">${USER.tier}</span></div>
-        <div class="qr-box">${qrSvg('GYMARCADE|MEMBER|' + USER.memberId + '|' + USER.name)}</div>
+        <div class="qr-wrap"><div class="qr-box">${qrSvg('GYMARCADE|MEMBER|' + USER.memberId + '|' + USER.name)}</div><i></i></div>
         <p class="muted center">Scan this code for gym entry and at machines to save your progress.</p>
         <div class="muted center small">${USER.memberId} &nbsp;·&nbsp; Member since ${USER.since}</div>
       </section>
@@ -118,14 +131,14 @@
   function machineCards() {
     const list = MACHINES.filter(m => (FILTER === 'All' || m.muscle === FILTER) && (m.name + m.game).toLowerCase().includes(QUERY.toLowerCase()));
     if (!list.length) return '<p class="empty">No machines found.</p>';
-    return list.map(m => `<a class="card mcard" href="#/machine/${m.id}">
+    return list.map(m => `<a class="card mcard ${S.fav.includes(m.id) ? 'isfav' : ''}" href="#/machine/${m.id}">
       ${art(m)}${S.fav.includes(m.id) ? '<span class="fav">★</span>' : ''}
-      <div class="mc-body"><b>${m.name}</b><small>🎮 ${m.game}</small><span class="rule">${tk(14)} 1 ticket = ${m.rpt} reps</span></div></a>`).join('');
+      <div class="mc-body"><b>${m.name}</b><span class="rule">${tk(14)} 1 ticket = ${m.rpt} reps</span></div></a>`).join('');
   }
   const chips = (list, cur, act) => list.map(c => `<button class="fchip ${c === cur ? 'on' : ''}" data-act="${act}" data-v="${c}">${c}</button>`).join('');
   function machinesView() {
-    return `<main class="view">${topbar('MACHINES')}
-      <div class="searchbar">${svg('search', 20)}<input id="q" placeholder="Search machines or games" value="${QUERY.replace(/"/g, '&quot;').replace(/</g, '&lt;')}"></div>
+    return `<main class="view">${topbar('MACHINES', `<button class="gear" data-act="togglesearch">${svg('search', 22)}</button>`)}
+      <div class="searchbar ${QUERY ? 'show' : ''}" id="sbar">${svg('search', 20)}<input id="q" placeholder="Search machines or games" value="${QUERY.replace(/"/g, '&quot;').replace(/</g, '&lt;')}"></div>
       <div class="chips" id="mchips">${chips(MUSCLES, FILTER, 'filter')}</div>
       <section class="grid" id="mgrid">${machineCards()}</section></main>`;
   }
@@ -164,11 +177,11 @@
   function machineView(id) {
     const m = M(id); if (!m) return homeView();
     const fav = S.fav.includes(m.id);
-    return `<main class="view machine">
-      <div class="hero">${art(m)}<div class="hero-fade"></div>
-        <a class="rbtn" href="#/machines">${svg('back', 22)}</a>
-        <button class="rbtn r" data-act="fav" data-v="${m.id}">${svg('star', 22, fav ? 'fill="#ffc928" style="color:#ffc928"' : '')}</button></div>
-      <div class="mtitle"><h1 class="display">${m.name}</h1><span class="gtag">🎮 ${m.game}</span><p class="tag">${m.tagline}</p></div>
+    return `<main class="view machine">${sky()}
+      <header class="topbar t3"><a class="rbtn" href="#/machines">${svg('back', 22)}</a><h1 class="display">${m.name}</h1>
+        <button class="rbtn" data-act="fav" data-v="${m.id}">${svg('star', 22, fav ? 'fill="#ffc928" style="color:#ffc928"' : '')}</button></header>
+      <div class="hero frame">${art(m)}</div>
+      <div class="mtitle"><span class="gtag">🎮 ${m.game}</span><p class="tag">${m.tagline}</p></div>
       <div class="seg" id="mseg">${['Overview', 'History', 'Tips'].map(t => `<button class="${MTAB === t ? 'on' : ''}" data-act="mtab" data-v="${t}">${t}</button>`).join('')}</div>
       <div id="mbody">${machineBody(m)}</div>
       <div class="cta"><a class="btn big" href="#/set/${m.id}">START SET ▶</a></div></main>`;
@@ -178,7 +191,7 @@
   function shopCards() {
     return SHOP.filter(i => SHOPCAT === 'All' || i.cat === SHOPCAT).map(i => {
       const can = S.points >= i.cost;
-      return `<div class="card item"><div class="i-art" style="background:${i.grad}"><span>${i.emoji}</span></div>
+      return `<div class="card item"><div class="i-art"><span>${i.emoji}</span></div>
         <b>${i.name}</b><small>${i.sub}</small><div class="cost display">${tk(16)} ${i.cost}</div>
         <button class="btn sm ${can ? '' : 'off'}" data-act="redeemAsk" data-v="${i.id}">${can ? 'Redeem' : 'Need ' + (i.cost - S.points) + ' more'}</button></div>`;
     }).join('');
@@ -211,8 +224,8 @@
       SET = { id, n: 1, total: 3, reps: m.rpt * 2, weight: m.startWeight, phase: 'setup', results: [], count: 0, last: null };
     }
     const seg = Array.from({ length: SET.total }, (_, i) => `<i class="${i < SET.n - 1 || SET.phase === 'done' ? 'full' : i === SET.n - 1 ? 'cur' : ''}"></i>`).join('');
-    const head = `<div class="stripe"></div><header class="topbar set-h"><a class="rbtn s" href="#/machine/${m.id}">${svg('back', 22)}</a>
-      <div class="c"><h1 class="display">${m.name}</h1><small class="display">${SET.phase === 'done' ? 'WORKOUT COMPLETE' : `SET ${SET.n} / ${SET.total}`}</small></div><span class="sp"></span></header>
+    const head = `${sky()}<header class="topbar t3"><a class="rbtn" href="#/machine/${m.id}">${svg('back', 22)}</a>
+      <div class="c"><h1 class="display">${m.name}</h1><small class="display">${SET.phase === 'done' ? 'WORKOUT COMPLETE' : `SET ${SET.n} / ${SET.total}`}</small></div><span class="rbtn ghostbtn"></span></header>
       <div class="segbar">${seg}</div>`;
     if (SET.phase === 'done') {
       const tot = SET.results.reduce((a, r) => a + r.tickets, 0), reps = SET.results.reduce((a, r) => a + r.reps, 0);
@@ -235,6 +248,10 @@
       </div>
       <div class="qpick">${[m.rpt, m.rpt * 2, m.rpt * 3, m.rpt * 4].map(r => `<button class="${SET.reps === r ? 'on' : ''}" data-act="repset" data-v="${r}">${r}</button>`).join('')}</div>
       <div class="card est"><small class="display">ESTIMATED REWARD</small><div class="display">${tk(24)} ${est} ticket${est === 1 ? '' : 's'}</div>${SET.reps > pbReps(m) ? '<span class="pbtag">NEW PB BONUS +2</span>' : ''}</div>
+      <div class="card tipsbox"><small class="display">TIPS</small>
+        <div><span>💪</span><p><b>Good Form</b>Full range of motion, controlled movement.</p></div>
+        <div><span>⏱️</span><p><b>Take Your Time</b>You can pause anytime.</p></div>
+        <div><span>📊</span><p><b>Your Progress</b>Reps are saved automatically when you complete the set.</p></div></div>
       <div class="cta"><button class="btn big" data-act="go">START SET ▶</button></div>`;
     return `<main class="view setv">${head}${stage}${controls}</main>`;
   }
@@ -289,8 +306,10 @@
   }
 
   /* ---------- router ---------- */
+  let lastHash = '';
   function render() {
     stopRun();
+    const prevEl = document.getElementById('scroll'), prevTop = prevEl ? prevEl.scrollTop : 0;
     const [page, arg] = (location.hash.replace(/^#\/?/, '') || 'home').split('/');
     if (!S.loggedIn && page !== 'login') { location.hash = '#/login'; return; }
     if (S.loggedIn && page === 'login') { location.hash = '#/home'; return; }
@@ -299,20 +318,22 @@
     switch (page) {
       case 'login': html = loginView(); bar = false; break;
       case 'machines': html = machinesView(); tab = 'machines'; break;
-      case 'machine': MTAB = (SET === null && arg === window.__lastM) ? MTAB : 'Overview'; window.__lastM = arg; html = machineView(arg); bar = false; break;
-      case 'set': html = setView(arg); bar = false; break;
+      case 'machine': MTAB = (SET === null && arg === window.__lastM) ? MTAB : 'Overview'; window.__lastM = arg; html = machineView(arg); tab = 'machines'; break;
+      case 'set': html = setView(arg); tab = 'machines'; break;
       case 'rewards': html = rewardsView(); tab = 'rewards'; break;
       case 'profile': html = profileView(); tab = 'profile'; break;
       default: html = homeView(); tab = 'home';
     }
-    app.innerHTML = html + (bar ? tabbar(tab) : '');
-    window.scrollTo(0, 0);
+    app.innerHTML = `<div class="scroll" id="scroll">${html}</div>` + (bar ? tabbar(tab) : '');
+    document.getElementById('scroll').scrollTop = (lastHash === location.hash && prevTop) || 0;
+    lastHash = location.hash;
   }
 
   /* ---------- actions ---------- */
   const A = {
     filter(v) { FILTER = v; document.getElementById('mchips').innerHTML = chips(MUSCLES, FILTER, 'filter'); document.getElementById('mgrid').innerHTML = machineCards(); },
     shopcat(v) { SHOPCAT = v; document.getElementById('schips').innerHTML = chips(SHOP_CATS, SHOPCAT, 'shopcat'); document.getElementById('sgrid').innerHTML = shopCards(); },
+    togglesearch() { const b = document.getElementById('sbar'); b.classList.toggle('show'); if (b.classList.contains('show')) document.getElementById('q').focus(); },
     mtab(v) {
       MTAB = v; const m = M(location.hash.split('/')[2]);
       document.getElementById('mbody').innerHTML = machineBody(m);
