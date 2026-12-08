@@ -93,7 +93,7 @@ const MACHINES = [
   },
   {
     id: 'tower', name: 'Tower Pull Down', game: 'Tower Climb', muscle: 'Back',
-    art: { emoji: '🧗', grad: 'linear-gradient(160deg,#2a4fe0,#0b1a5e)' }, pos: 50, sprite: '🧗', finish: '🏰', rpt: 10, startWeight: 45,
+    img: 'assets/tower.jpg', pos: 56, sprite: '🧗', finish: '🏰', rpt: 10, startWeight: 45,
     tagline: 'Each pull-down climbs your hero one floor of the tower.',
     about: 'A lat pull-down machine linked to a tower screen. Your hero starts at the bottom and climbs a floor for each full-range rep.',
     how: [
@@ -117,7 +117,7 @@ const MACHINES = [
   },
   {
     id: 'boxing', name: 'Boxing Chest Press', game: 'Boxing Arena', muscle: 'Chest',
-    art: { emoji: '🥊', grad: 'linear-gradient(160deg,#e8343a,#4a0b16)' }, pos: 50, sprite: '🥊', finish: '💥', rpt: 8, startWeight: 30,
+    img: 'assets/boxing.jpg', pos: 52, sprite: '🥊', finish: '💥', rpt: 8, startWeight: 30,
     tagline: 'Each press lands a punch. Knock out the opponent before the set ends.',
     about: 'A seated chest press with an arena screen. Every press throws a punch and drains your opponent\'s health bar.',
     how: [
@@ -140,7 +140,7 @@ const MACHINES = [
   },
   {
     id: 'rocket', name: 'Rocket Shoulder Press', game: 'Rocket Launch', muscle: 'Shoulders',
-    art: { emoji: '🚀', grad: 'linear-gradient(160deg,#ffc928,#c24a00)' }, pos: 50, sprite: '🚀', finish: '🌕', rpt: 12, startWeight: 25,
+    img: 'assets/rocket.jpg', pos: 52, sprite: '🚀', finish: '🌕', rpt: 12, startWeight: 25,
     tagline: 'Each press fuels the rocket. Hit full power to reach the moon.',
     about: 'A seated shoulder press connected to a rocket screen. The rocket\'s fuel tank fills with every press until liftoff.',
     how: [
